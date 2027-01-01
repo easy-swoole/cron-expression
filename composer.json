@@ -1,0 +1,49 @@
+{
+    "name": "easyswoole/cron-expression",
+    "type": "library",
+    "description": "EasySwoole CronExpression for PHP. Validate cron expressions and calculate previous and next run times.",
+    "keywords": [
+        "cron",
+        "schedule"
+    ],
+    "license": "Apache-2.0",
+    "authors": [
+        {
+            "name": "Chris Tankersley",
+            "email": "chris@ctankersley.com",
+            "homepage": "https://github.com/dragonmantank"
+        },
+        {
+            "name": "EasySwoole contributors",
+            "homepage": "https://github.com/easy-swoole"
+        }
+    ],
+    "require": {
+        "php": "^8.2"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1.31",
+        "phpunit/phpunit": "^11.5.43 || ^12.4",
+        "phpstan/extension-installer": "^1.4.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "EasySwoole\\CronExpression\\": "src/Cron/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "EasySwoole\\CronExpression\\Tests\\": "tests/Cron/"
+        }
+    },
+    "scripts": {
+        "phpstan": "./vendor/bin/phpstan analyze",
+        "test": "phpunit"
+    },
+    "config": {
+        "allow-plugins": {
+            "ocramius/package-versions": true,
+            "phpstan/extension-installer": true
+        }
+    }
+}

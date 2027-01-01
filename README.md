@@ -1,0 +1,75 @@
+# EasySwoole CronExpression
+
+用于 PHP 8.2 及以上的 PHP 8.x 项目。可校验 Cron 表达式、判断当前分钟是否命中，并向前或向后查询执行时间。运行时不依赖 Swoole。
+
+本项目从 [dragonmantank/cron-expression v3.6.1](https://github.com/dragonmantank/cron-expression/tree/v3.6.1) 独立维护。EasySwoole 版本采用 [Apache License 2.0](LICENSE)。上游代码保留[原作者的版权声明和 MIT 许可](LICENSE-MIT)，分发时请同时附带这两个文件。
+
+Composer 包名为 `easyswoole/cron-expression`，使用独立命名空间，不声明替换上游包。其他依赖仍可使用 `Cron\CronExpression`。具体修复及来源见 [CHANGELOG](CHANGELOG.md)。
+
+## 本地使用
+
+在仓库根目录运行 `composer install`。将下面的代码保存在同一目录下即可运行。
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use EasySwoole\CronExpression\CronExpression;
+
+$cron = new CronExpression('*/15,5 * * * *');
+$now = new DateTimeImmutable('2027-01-01 00:00:00', new DateTimeZone('Asia/Shanghai'));
+
+var_dump($cron->isDue($now));                            // true
+echo $cron->getNextRunDate($now)->format('H:i'), "\n";     // 00:05
+echo $cron->getPreviousRunDate($now)->format('H:i'), "\n"; // 23:45
+foreach ($cron->getMultipleRunDates(3, $now) as $date) {
+    echo $date->format('H:i'), "\n"; // 00:05、00:15、00:30
+}
+```
+
+在另一个项目中试用未发布的代码时，可在该项目的 `composer.json` 中添加本地 path 仓库。下面假设两个仓库位于同一个父目录，且使用 main 分支。
+
+```json
+{
+    "repositories": [
+        { "type": "path", "url": "../cron-expression" }
+    ],
+    "require": {
+        "easyswoole/cron-expression": "dev-main"
+    }
+}
+```
+
+## 规则
+
+五段表达式依次为分钟、小时、日期、月份和星期。支持列表、范围和正整数步长，例如 `0,30 9-17 * JAN-MAR MON-FRI`。星期日可写成 0、7 或 SUN。英文缩写不区分大小写。
+
+| 表达式 | 执行时间 |
+| --- | --- |
+| `*/59 * * * *` | 每小时第 0 和第 59 分钟 |
+| `0 9 * * MON-FRI/2` | 周一、三、五的 09:00 |
+| `0 0 1 * MON` | 每月 1 日或每周一的零点，重合时只算一次 |
+| `0 18 LW * *` | 每月最后一个周一至周五中的一天，18:00 |
+| `0 9 * * MON#2` | 每月第二个周一的 09:00 |
+
+保留上游的别名和扩展语法，包括 `@daily`、`@hourly`、`?`、`L`、`W` 和 `#`。调用方可以另行限制允许的语法。
+
+日期和星期沿用上游语义。单独的 `*` 或 `?` 表示该字段不限制日期。其余情况下两个字段取并集。例如 `0 0 */2 * MON` 在每月奇数日或每周一执行，这与 Cronie 对星号步长的处理有差异。时区及夏令时处理也沿用上游行为。
+
+## 校验和时间查询
+
+- `CronExpression::isValidExpression($rule)` 只检查语法。构造和修改时遇到非法字段会抛出 `InvalidArgumentException`。修改失败后旧规则保持有效。
+- 语法通过的规则也可能没有可用日期，例如 `0 0 31 2 *`。需要验证可执行性时，调用 `getNextRunDate()` 并处理达到搜索上限时的 `RuntimeException`。
+- `isDue()` 按分钟判断，忽略秒。前后时间查询默认排除当前分钟，第三个参数传入 `true` 可将其包含在内。第二个参数为跳过的命中次数，从 0 开始。
+- 建议传入带时区的 `DateTimeImmutable`。查询返回 `DateTime` 对象。
+
+## 测试
+
+```bash
+composer install
+composer test
+composer phpstan
+```
