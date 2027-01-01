@@ -28,12 +28,12 @@
     },
     "autoload": {
         "psr-4": {
-            "EasySwoole\\CronExpression\\": "src/Cron/"
+            "EasySwoole\\CronExpression\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "EasySwoole\\CronExpression\\Tests\\": "tests/Cron/"
+            "EasySwoole\\CronExpression\\Tests\\": "tests/"
         }
     },
     "scripts": {

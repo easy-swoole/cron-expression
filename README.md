@@ -4,7 +4,24 @@
 
 本项目从 [dragonmantank/cron-expression v3.6.1](https://github.com/dragonmantank/cron-expression/tree/v3.6.1) 独立维护。EasySwoole 版本采用 [Apache License 2.0](LICENSE)。上游代码保留[原作者的版权声明和 MIT 许可](LICENSE-MIT)，分发时请同时附带这两个文件。
 
-Composer 包名为 `easyswoole/cron-expression`，使用独立命名空间，不声明替换上游包。其他依赖仍可使用 `Cron\CronExpression`。具体修复及来源见 [CHANGELOG](CHANGELOG.md)。
+## 为什么 fork
+
+EasySwoole Crontab 用 `isDue()` 判断当前分钟是否应投递任务，用 `getNextRunDate()` 试算并展示下次执行时间。上游 v3.6.1 在部分规则下会漏判，两种查询的结果也可能不一致。例如，`*/15,5 * * * *` 在 00:05 能命中，但从 00:04 查询下次执行时间却得到 00:15。为了让调度和查询结果一致，我们在解析库中统一修复规则校验、匹配和时间推算。
+
+以下结果使用 UTC 时间对照上游 v3.6.1 和本项目。查询下次执行时间时默认排除起点。
+
+| 规则 | 查询场景 | 上游 v3.6.1 | 本项目 |
+| --- | --- | --- | --- |
+| `0 9 * * MON-FRI/2` | 2027-01-04（周一）09:00 是否命中 | 否 | 是，每周一、三、五命中 |
+| `*/15,5 * * * *` | 从 00:00 查询上次和下次 | 前一天 23:05、当天 00:15 | 前一天 23:45、当天 00:05 |
+| `*/59 * * * *` | 从 00:59 查询下次 | 01:59 | 01:00，保留每小时第 0 分钟 |
+| `0 0 1 * MON` | 从 2027-01-31 零点调用 `getNextRunDate($start, 1)`，查询第 2 次命中 | 2 月 1 日，当天恰逢周一，重复计数 | 2 月 8 日，2 月 1 日只计一次 |
+| `0 0 31W * *` | 从 2027-02-01 零点查询下次 | 2 月 3 日 | 3 月 31 日，跳过没有 31 日的月份 |
+| `0 0 LW * *` | 从 2027-02-01 零点查询下次 | 3 月 1 日 | 2 月 26 日，当月最后一个工作日（周一至周五） |
+
+规则校验也更严格。上游的 `isValidExpression()` 会接受 `*/-5 * * * *`、`10-3 * * * *` 和 `0 0 * * MON#1#extra`。本项目拒绝这些规则，且 `setExpression()` 校验失败时保留原规则。其他修复及来源见 [CHANGELOG](CHANGELOG.md)。
+
+`easyswoole/cron-expression` 与上游包可以共存。调用方需要显式依赖本包，并将 `use Cron\CronExpression;` 改为 `use EasySwoole\CronExpression\CronExpression;`。仅安装本包不会改变仍使用上游命名空间的代码。
 
 ## 本地使用
 
